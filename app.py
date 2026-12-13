@@ -8,10 +8,9 @@ from fast_dash import FastDash, dcc, dmc, Chat
 import os
 import time
 import uuid
-from tools import load_dict_from_json, vectordb_agent_executor_with_memory, get_str_template
+from tools import load_dict_from_json, get_str_template, ChatAgent, load_knowledge_base
 
-from langchain.memory import ConversationBufferMemory
-from langchain.memory.chat_message_histories import DynamoDBChatMessageHistory
+from tools.session_history import DynamoDBHistory
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -23,9 +22,6 @@ load_dotenv()
 dynamodb = boto3.resource('dynamodb')
 table = dynamodb.Table('SessionTable')
 
-# Model comes from the OPENAI_MODEL env var (default in tools/chat_agent.py), so a
-# model retirement can be fixed with `heroku config:set OPENAI_MODEL=...`.
-model_name = os.environ.get('OPENAI_MODEL')
 
 template_kwargs_path = './res/templates/template_kwargs.json'
 template_kwargs = load_dict_from_json(template_kwargs_path)
@@ -44,9 +40,9 @@ system_message_prompt = system_message_template.substitute(**template_kwargs)
 documents_info_path = './res/data/documents_info.json'
 documents_info = load_dict_from_json(documents_info_path)
 
-memory_key = "chat_history"
-agent_executor = vectordb_agent_executor_with_memory(documents_info, system_message_prompt, memory_key=memory_key,
-                                                     model_name=model_name)
+# Model comes from the CHATBOT_MODEL env var (default in tools/chat_agent.py).
+agent_executor = ChatAgent(system_prompt=system_message_prompt,
+                           knowledge_base=load_knowledge_base(documents_info))
 
 # Define components
 
@@ -84,10 +80,7 @@ def ask_the_resume_chatbot(
         # Get chat history from DynamoDB
         user_uuid = session['user_uuid']
 
-        message_history = DynamoDBChatMessageHistory(table_name="SessionTable", session_id=user_uuid)
-        session_memory = ConversationBufferMemory(
-            memory_key=memory_key, chat_memory=message_history, output_key='output', return_messages=True
-        )
+        session_memory = DynamoDBHistory(table, session_id=user_uuid)
         agent_executor.memory = session_memory
 
         # Generate a response

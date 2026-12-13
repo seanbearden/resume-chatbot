@@ -1,11 +1,8 @@
 dash==2.14.0
-faiss-cpu==1.7.4
 fast-dash==0.2.7
 Flask==2.2.5
-langchain==0.0.315
-openai==0.28.1
+anthropic==2.20.0
 python-dotenv==1.0.0
-tiktoken==0.5.1
 gunicorn
 
 boto3~=1.28.68

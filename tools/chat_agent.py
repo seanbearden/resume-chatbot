@@ -1,139 +1,100 @@
-"""Minimal tool-calling chat agent over the OpenAI Chat Completions API.
+"""Resume chatbot backed by Claude.
 
-Replaces the LangChain 0.0.315 ``OpenAIFunctionsAgent``, which relies on the legacy
-``functions`` parameter and on the retired ``gpt-4-1106-preview`` model. The FAISS
-retrievers and the LangChain chat-message memory are reused unchanged; only the LLM
-call goes through plain HTTP, so it does not depend on the pinned ``openai==0.28``
-SDK's view of which request parameters exist.
+The knowledge base (resume, CV, thesis synopsis, FAQ) is ~10k tokens, small enough to
+send in full with every request. That replaces the old FAISS + OpenAI-embeddings
+retrieval: no index to rebuild, and no retrieval misses. The system prompt and
+documents are a stable prefix, so prompt caching makes repeat questions cheap.
 
-The model is read from ``OPENAI_MODEL`` so a future model retirement is a config
-change (``heroku config:set OPENAI_MODEL=...``), not a code deploy.
+The model is read from ``CHATBOT_MODEL`` so a future model change is
+``heroku config:set CHATBOT_MODEL=...``, not a code deploy.
 """
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
-import requests
-from langchain.schema.messages import AIMessage, BaseMessage, HumanMessage
+import anthropic
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gpt-6-luna"
-DEFAULT_REASONING_EFFORT = "none"
-CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions"
+DEFAULT_MODEL = "claude-haiku-5-5"
+DEFAULT_EFFORT = "low"  # chat Q&A over a fixed document set doesn't need deep reasoning
 
 
-class ChatAgentError(RuntimeError):
-    """Raised when the model call fails or the tool loop does not finish."""
-
-
-@dataclass
-class RetrieverTool:
-    name: str
-    description: str
-    retriever: Any  # langchain BaseRetriever
-    max_chars: int = 6000
-
-    def spec(self) -> dict:
-        return {
-            "type": "function",
-            "function": {
-                "name": self.name,
-                "description": self.description,
-                "parameters": {
-                    "type": "object",
-                    "properties": {
-                        "query": {"type": "string", "description": "Search query."}
-                    },
-                    "required": ["query"],
-                    "additionalProperties": False,
-                },
-            },
-        }
-
-    def run(self, query: str) -> str:
-        docs = self.retriever.get_relevant_documents(query)
-        text = "\n\n".join(d.page_content for d in docs)
-        return text[: self.max_chars] or "No relevant documents found."
+def load_knowledge_base(documents_info: dict, repo_path: str | os.PathLike = ".") -> str:
+    """Concatenate every .txt file listed in documents_info into one tagged string."""
+    parts = []
+    for name, info in documents_info.items():
+        directory = Path(repo_path) / info["directory_path"]
+        for path in sorted(directory.glob("**/*.txt")):
+            text = path.read_text(encoding="utf-8").strip()
+            parts.append(f'<document source="{name}/{path.name}">\n{text}\n</document>')
+    if not parts:
+        raise FileNotFoundError("No .txt documents found for the knowledge base.")
+    return "\n\n".join(parts)
 
 
 @dataclass
 class ChatAgent:
     """Callable with the same shape as the old AgentExecutor: ``agent({"input": q})``."""
 
-    tools: list[RetrieverTool]
     system_prompt: str
-    memory: Any = None  # langchain ConversationBufferMemory; set per request by app.py
-    model: str = field(default_factory=lambda: os.environ.get("OPENAI_MODEL", DEFAULT_MODEL))
-    reasoning_effort: str | None = field(
-        default_factory=lambda: os.environ.get("OPENAI_REASONING_EFFORT", DEFAULT_REASONING_EFFORT) or None
-    )
-    max_iterations: int = 4
-    request_timeout: float = 20.0
-    max_completion_tokens: int = 1200
+    knowledge_base: str
+    memory: Any = None  # tools.session_history.DynamoDBHistory; set per request by app.py
+    model: str = field(default_factory=lambda: os.environ.get("CHATBOT_MODEL", DEFAULT_MODEL))
+    effort: str = field(default_factory=lambda: os.environ.get("CHATBOT_EFFORT", DEFAULT_EFFORT))
+    max_tokens: int = 2000
     history_messages: int = 20
+    client: Any = None
+
+    def __post_init__(self) -> None:
+        if self.client is None:
+            # Heroku's router drops requests at 30 s, so fail fast rather than retry long.
+            self.client = anthropic.Anthropic(timeout=25.0, max_retries=1)
+
+    def _system(self) -> list[dict]:
+        return [
+            {"type": "text", "text": self.system_prompt},
+            {
+                "type": "text",
+                "text": "Answer only from these documents. If they don't cover the "
+                        "question, say so.\n\n" + self.knowledge_base,
+                "cache_control": {"type": "ephemeral"},
+            },
+        ]
 
     def _history(self) -> list[dict]:
         if self.memory is None:
             return []
-        msgs: list[BaseMessage] = self.memory.chat_memory.messages[-self.history_messages:]
-        out = []
-        for m in msgs:
-            if isinstance(m, HumanMessage):
-                out.append({"role": "user", "content": m.content})
-            elif isinstance(m, AIMessage) and m.content:
-                out.append({"role": "assistant", "content": m.content})
+        out = self.memory.messages()[-self.history_messages:]
+        while out and out[0]["role"] != "user":  # the API requires a user turn first
+            out.pop(0)
         return out
-
-    def _complete(self, messages: list[dict]) -> dict:
-        body: dict[str, Any] = {
-            "model": self.model,
-            "messages": messages,
-            "tools": [t.spec() for t in self.tools],
-            "max_completion_tokens": self.max_completion_tokens,
-        }
-        if self.reasoning_effort:
-            body["reasoning_effort"] = self.reasoning_effort
-        resp = requests.post(
-            CHAT_COMPLETIONS_URL,
-            headers={"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"},
-            json=body,
-            timeout=self.request_timeout,
-        )
-        if resp.status_code != 200:
-            raise ChatAgentError(f"OpenAI {resp.status_code}: {resp.text[:500]}")
-        return resp.json()["choices"][0]["message"]
 
     def __call__(self, inputs: dict) -> dict:
         query = inputs["input"]
-        tools_by_name = {t.name: t for t in self.tools}
-        messages = [{"role": "system", "content": self.system_prompt}, *self._history(),
-                    {"role": "user", "content": query}]
-
-        for _ in range(self.max_iterations):
-            msg = self._complete(messages)
-            tool_calls = msg.get("tool_calls") or []
-            if not tool_calls:
-                answer = msg.get("content") or ""
-                if self.memory is not None:
-                    self.memory.save_context({"input": query}, {"output": answer})
-                return {"output": answer}
-
-            messages.append({"role": "assistant", "content": msg.get("content"), "tool_calls": tool_calls})
-            for call in tool_calls:
-                name = call["function"]["name"]
-                try:
-                    args = json.loads(call["function"].get("arguments") or "{}")
-                    tool = tools_by_name[name]
-                    result = tool.run(str(args.get("query", query)))
-                except Exception as exc:  # surface tool errors to the model, don't crash
-                    logger.exception("Tool %s failed", name)
-                    result = f"Tool error: {exc}"
-                messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
-
-        raise ChatAgentError("Tool loop did not finish within max_iterations.")
+        response = self.client.messages.create(
+            model=self.model,
+            max_tokens=self.max_tokens,
+            system=self._system(),
+            messages=[*self._history(), {"role": "user", "content": query}],
+            output_config={"effort": self.effort},
+        )
+        if response.stop_reason == "refusal":
+            answer = "Sorry, I can't help with that question."
+        else:
+            answer = "".join(b.text for b in response.content if b.type == "text").strip()
+        logger.info(
+            "claude usage: in=%s cache_read=%s cache_write=%s out=%s",
+            response.usage.input_tokens,
+            getattr(response.usage, "cache_read_input_tokens", None),
+            getattr(response.usage, "cache_creation_input_tokens", None),
+            response.usage.output_tokens,
+        )
+        if self.memory is not None:
+            self.memory.add_turn(query, answer)
+        return {"output": answer}
