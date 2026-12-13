@@ -1,17 +1,13 @@
-from langchain.agents import AgentExecutor
 from langchain.agents.agent_toolkits import create_retriever_tool
-from langchain.agents.openai_functions_agent.base import OpenAIFunctionsAgent
-from langchain.chat_models import ChatOpenAI
 from langchain.document_loaders import DirectoryLoader, TextLoader
 from langchain.embeddings import OpenAIEmbeddings
 from langchain.memory import ConversationBufferMemory
 from langchain.memory.chat_message_histories import DynamoDBChatMessageHistory
-from langchain.prompts import MessagesPlaceholder
-from langchain.schema.messages import SystemMessage
 from langchain.text_splitter import CharacterTextSplitter
 from langchain.vectorstores import FAISS
 import os.path
-from tools import create_nested_directory
+from tools.directory_helper import create_nested_directory
+from tools.chat_agent import ChatAgent, RetrieverTool
 
 
 def load_index_tools(documents_info, repo_path=None):
@@ -35,32 +31,29 @@ def load_index_tools(documents_info, repo_path=None):
 
 
 def vectordb_agent_executor_with_memory(documents_info, system_message_prompt, memory_key="chat_history",
-                                        temperature=0.3, repo_path=None,
-                                        model_name='gpt-3.5-turbo', verbose=False, user_uuid="DEFAULT",
+                                        temperature=None, repo_path=None,
+                                        model_name=None, verbose=False, user_uuid="DEFAULT",
                                         output_key='output'):
-    # Load the language model
-    llm = ChatOpenAI(model_name=model_name, temperature=temperature)
-    # set up memory
+    """Build the resume agent: FAISS retriever tools + a Chat Completions tool-calling loop.
+
+    ``model_name`` defaults to the ``OPENAI_MODEL`` env var (see tools/chat_agent.py).
+    ``temperature`` and ``verbose`` are accepted for backward compatibility and ignored:
+    current OpenAI reasoning models reject non-default temperatures.
+    """
     message_history = DynamoDBChatMessageHistory(table_name="SessionTable", session_id=user_uuid)
     memory = ConversationBufferMemory(
         memory_key=memory_key, chat_memory=message_history, output_key=output_key, return_messages=True,
-
     )
 
-    system_message = SystemMessage(content=(system_message_prompt))
+    tools = [
+        RetrieverTool(name=t.name, description=t.description, retriever=t.func.__self__)
+        for t in load_index_tools(documents_info, repo_path=repo_path)
+    ]
 
-    prompt = OpenAIFunctionsAgent.create_prompt(
-        system_message=system_message,
-        extra_prompt_messages=[MessagesPlaceholder(variable_name=memory_key)]
-    )
-
-    tools = load_index_tools(documents_info, repo_path=repo_path)
-
-    agent = OpenAIFunctionsAgent(llm=llm, tools=tools, prompt=prompt)
-
-    agent_executor = AgentExecutor(agent=agent, tools=tools, memory=memory, verbose=verbose,
-                                   return_intermediate_steps=True)
-    return agent_executor
+    agent = ChatAgent(tools=tools, system_prompt=system_message_prompt, memory=memory)
+    if model_name:
+        agent.model = model_name
+    return agent
 
 
 def create_vector_stores(documents_info, text_only=False):

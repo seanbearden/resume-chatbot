@@ -1,4 +1,5 @@
 import boto3
+import logging
 from datetime import datetime
 from dotenv import load_dotenv
 from dash import html
@@ -12,6 +13,9 @@ from tools import load_dict_from_json, vectordb_agent_executor_with_memory, get_
 from langchain.memory import ConversationBufferMemory
 from langchain.memory.chat_message_histories import DynamoDBChatMessageHistory
 
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
+
 # load API keys
 load_dotenv()
 
@@ -19,8 +23,9 @@ load_dotenv()
 dynamodb = boto3.resource('dynamodb')
 table = dynamodb.Table('SessionTable')
 
-temperature = 0.5
-model_name = 'gpt-4-1106-preview'
+# Model comes from the OPENAI_MODEL env var (default in tools/chat_agent.py), so a
+# model retirement can be fixed with `heroku config:set OPENAI_MODEL=...`.
+model_name = os.environ.get('OPENAI_MODEL')
 
 template_kwargs_path = './res/templates/template_kwargs.json'
 template_kwargs = load_dict_from_json(template_kwargs_path)
@@ -41,8 +46,7 @@ documents_info = load_dict_from_json(documents_info_path)
 
 memory_key = "chat_history"
 agent_executor = vectordb_agent_executor_with_memory(documents_info, system_message_prompt, memory_key=memory_key,
-                                                     temperature=temperature,
-                                                     model_name=model_name, verbose=True)
+                                                     model_name=model_name)
 
 # Define components
 
@@ -63,7 +67,7 @@ def ask_the_resume_chatbot(
         query: query_component,
 ) -> Chat:
     """
-    Ask questions about applicant's qualification and experience. (Using GPT-4 Turbo!)
+    Ask questions about applicant's qualification and experience.
     """
 
     timestamp = int(time.time())
@@ -87,7 +91,12 @@ def ask_the_resume_chatbot(
         agent_executor.memory = session_memory
 
         # Generate a response
-        result = agent_executor({"input": query})
+        try:
+            result = agent_executor({"input": query})
+        except Exception:
+            logger.exception("Chatbot request failed")
+            return dict(query=query, response="Sorry, the chatbot is temporarily unavailable. "
+                                              f"Please try again later or visit {website}.")
 
         timestamp = datetime.utcnow().isoformat()  # Current timestamp
 
