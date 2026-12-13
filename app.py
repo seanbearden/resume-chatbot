@@ -1,27 +1,18 @@
-import boto3
 import logging
-from datetime import datetime
 from dotenv import load_dotenv
 from dash import html
-from flask import session, request
+from flask import session
 from fast_dash import FastDash, dcc, dmc, Chat
 import os
-import time
-import uuid
 from tools import load_dict_from_json, get_str_template, ChatAgent, load_knowledge_base
 
-from tools.session_history import DynamoDBHistory
+from tools.session_history import CookieHistory
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
 # load API keys
 load_dotenv()
-
-# Connect to DynamoDB
-dynamodb = boto3.resource('dynamodb')
-table = dynamodb.Table('SessionTable')
-
 
 template_kwargs_path = './res/templates/template_kwargs.json'
 template_kwargs = load_dict_from_json(template_kwargs_path)
@@ -66,22 +57,13 @@ def ask_the_resume_chatbot(
     Ask questions about applicant's qualification and experience.
     """
 
-    timestamp = int(time.time())
-
-    # Check if UUID is in session, if not, create and store it
-    if 'user_uuid' not in session:
-        session['user_uuid'] = str(uuid.uuid4())
-
     if not query:
         answer = "Did you forget writing your query in the query box?"
 
     else:
 
-        # Get chat history from DynamoDB
-        user_uuid = session['user_uuid']
-
-        session_memory = DynamoDBHistory(table, session_id=user_uuid)
-        agent_executor.memory = session_memory
+        # Chat history lives in the signed session cookie (no database needed).
+        agent_executor.memory = CookieHistory(session)
 
         # Generate a response
         try:
@@ -90,14 +72,6 @@ def ask_the_resume_chatbot(
             logger.exception("Chatbot request failed")
             return dict(query=query, response="Sorry, the chatbot is temporarily unavailable. "
                                               f"Please try again later or visit {website}.")
-
-        timestamp = datetime.utcnow().isoformat()  # Current timestamp
-
-        table.update_item(
-            Key={'SessionId': user_uuid},
-            UpdateExpression='SET LastUpdated = :val',
-            ExpressionAttributeValues={':val': timestamp}
-        )
 
         answer = result["output"]
 

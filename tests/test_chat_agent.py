@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from tools.session_history import DynamoDBHistory, InMemoryHistory
+from tools.session_history import CookieHistory, InMemoryHistory
 
 from tools import load_dict_from_json, load_knowledge_base
 from tools.chat_agent import ChatAgent
@@ -59,22 +59,18 @@ class TestChatAgent(unittest.TestCase):
         self.assertLess(len(kb), 120_000)
 
 
-class TestDynamoDBHistory(unittest.TestCase):
+class TestCookieHistory(unittest.TestCase):
 
-    def test_reads_langchain_format_and_appends(self):
-        table = MagicMock()
-        table.get_item.return_value = {"Item": {"SessionId": "s", "History": [
-            {"type": "human", "data": {"content": "old q"}},
-            {"type": "ai", "data": {"content": "old a"}},
-        ]}}
-        h = DynamoDBHistory(table, "s")
-        self.assertEqual(h.messages(), [{"role": "user", "content": "old q"},
-                                        {"role": "assistant", "content": "old a"}])
-        h.add_turn("q", "a")
-        item = table.put_item.call_args.kwargs["Item"]
-        self.assertEqual(item["SessionId"], "s")
-        self.assertEqual([e["type"] for e in item["History"]], ["human", "ai", "human", "ai"])
-        self.assertEqual(item["History"][-1]["data"]["content"], "a")
+    def test_keeps_last_turns_truncated(self):
+        sess = {}
+        h = CookieHistory(sess, max_turns=2, max_chars=5)
+        for n in range(3):
+            h.add_turn(f"question{n}", f"answer{n}")
+        self.assertEqual(h.messages(), [
+            {"role": "user", "content": "quest"}, {"role": "assistant", "content": "answe"},
+            {"role": "user", "content": "quest"}, {"role": "assistant", "content": "answe"},
+        ])
+        self.assertEqual(len(sess["history"]), 2)
 
 
 if __name__ == "__main__":
