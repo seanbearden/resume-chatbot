@@ -1,9 +1,6 @@
 Sean R.B. Bearden, Ph.D.
-Data Scientist & Researcher
-Theoretical Physics Ph.D. with management experience and expertise in machine learning and applied mathematics.
+Director of Data Science & Strategy. Lending, underwriting and portfolio analytics, AI-native engineering, and a Ph.D. in theoretical physics.
+
+This chatbot answers questions about $name's background using his resume, CV and FAQ. It runs on Claude.
 
 Visit $name's website at $website.
-
-Resume: $resume_link
-
-CV: $cv_link

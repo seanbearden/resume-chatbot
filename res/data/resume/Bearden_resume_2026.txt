@@ -1,0 +1,68 @@
+Sean R.B. Bearden, Ph.D.
+Director of Data Science & Strategy | Lending, underwriting and portfolio analytics | AI-native engineering | Ph.D., Theoretical Physics
+San Diego, CA (remote) | seanbearden@seanbearden.com | linkedin.com/in/sean-bearden | github.com/seanbearden | seanbearden.com
+Last updated: December 2026
+
+SUMMARY
+Theoretical physicist turned data science leader. Since 2020 Sean has led data science in consumer lending and debt-portfolio businesses: underwriting, forecasting, portfolio analytics, and the data platforms and AI agents behind daily operations. He sets technical roadmaps with executives, runs delivery with Scrum, and builds production systems on Google Cloud. He designed GAIA Scrum, an AI-native agile framework for directing software teams and AI coding agents.
+
+WORK EXPERIENCE
+
+Bayview Solutions, LLC (remote)
+Director of Data Science & Strategy, Apr 2025 - Present
+Data Scientist, May 2024 - Apr 2025
+Leads data science, analytics and technology strategy for a debt-portfolio business.
+- Owns the analytics behind portfolio purchasing, placement, recall and agency-performance decisions: bid and ROI models, agency goals and KPIs, and the dashboards leadership uses to run the business.
+- Technical lead and product owner for a new debt-management platform replacing the company's legacy collections system, setting scope, data model and migration rules with executive stakeholders.
+- Built and runs the in-house automation behind daily operations, including reporting, remittance workflows and an internal chat agent, deployed on GCP with CI/CD.
+- Designed GAIA Scrum, an AI-native agile framework with defined roles, cadence and automated guardrails, used to direct software teams and AI coding agents across the organization.
+- Partner to the CEO on budgeting, forecasting and financing analysis.
+
+Cash Lane (remote)
+Director of Data Science & Strategy, Apr 2025 - Present
+Data Scientist, May 2024 - Apr 2025
+Leads data science and strategy for a consumer installment lender, owning the analytics that drive profitability.
+- Sets data-driven lending and underwriting strategy: lead acquisition and vendor performance, underwriting rules validated on matured cohorts, and credit-policy studies on write-offs and refinancing.
+- Owns forecasting and planning: the annual budget model, net-income outlook, and unit economics such as cost per funded loan and collections liquidation.
+- Runs the reporting and data infrastructure: automated daily, weekly and monthly reporting and KPI feeds on GCP, with CI/CD and shared data libraries.
+- Builds AI tools, including a retrieval-based assistant for internal procedures and a customer-service agent, and designs controlled pilots for underwriting and funding automation.
+- Built the financial model for a new product line; owns information-security and data-handling policies.
+
+Valmar Holdings LLC, Buffalo, NY (remote)
+Chief Analytics Officer and Data Scientist, Nov 2020 - Oct 2023
+- Designed and ran a unified underwriting system built on integrated scikit-learn decision trees, serving several lending portfolios that funded millions of dollars a month. Drove lead cost-per-funding to the lowest level in company history.
+- Built a lead-volume forecasting model to hit portfolio funding goals, combining call-center metrics, attendance, expected funding from other sources and refinancing estimates.
+- Redesigned the defaulted-loan write-off policy, cutting collection effort on customers by 50% without a significant drop in funds collected.
+- Evaluated underwriting products and prototyped fraud-detection solutions.
+- Worked with Morgan Stanley on managing a multi-million-dollar investment portfolio.
+- Built a data-driven bidding model for an online used-vehicle auction (2021-2023).
+- Promoted quickly on performance.
+
+University of California San Diego, Department of Physics
+Graduate Student Researcher (Di Ventra group), Sep 2016 - Oct 2020
+- Designed digital memcomputing machines, dynamical systems that solve large optimization problems, as part of a DARPA-funded third-wave AI project.
+- Used a memcomputing solver to find the mode of a restricted Boltzmann machine's distribution by mapping a QUBO problem to MAX-2-SAT.
+- Benchmarked optimization algorithms for publication; studied echo state networks for time-series forecasting.
+Graduate Student Researcher (Basov group), Jul 2015 - Sep 2016: near-field infrared microscopy (s-SNOM) of black phosphorus and cuprate superconductors.
+
+Wyzant, Private Tutor, Jun 2015 - Sep 2019
+- Tutored 100+ high school and college students in physics, mathematics, differential equations, machine learning, MATLAB, Mathematica and Python, with a knack for non-traditional learners.
+- Consulted for a futures trader, finding results that contradicted a contracted developer and saving more than $10,000.
+
+University at Buffalo, Undergraduate Research Assistant (Zutic group), Dec 2012 - Jun 2015
+- Simulated spin-laser operation and found non-monotonic trends that informed ultrafast spin-laser design. Co-authored two Applied Physics Letters papers.
+
+SKILLS
+- Data science: underwriting and credit strategy, forecasting and budgeting models, cohort analysis, unit economics, portfolio and ROI modeling, experiment and pilot design, machine learning (scikit-learn).
+- AI engineering: AI agents and retrieval-based assistants, LangChain and LangGraph, Claude Code, AI-native delivery (GAIA Scrum).
+- Data and cloud: Python, SQL, Google Cloud (BigQuery, Cloud Run, Vertex AI), CI/CD with GitHub Actions, Terraform, Docker.
+- Leadership: product ownership, Scrum, roadmap setting with executives, information-security and data policy.
+- Research: dynamical systems, optimization, computational physics, mathematical modeling.
+
+EDUCATION
+- Ph.D., Physics (theoretical), UC San Diego, 2020. Advisor: Massimiliano Di Ventra. Dissertation on digital memcomputing.
+- M.S., Physics, UC San Diego, 2018.
+- B.S., Physics and Applied Mathematics, University at Buffalo (SUNY), 2015, summa cum laude.
+- A.S., Natural Sciences, Ohio University, 2011.
+Awards: NSF Graduate Research Fellowship, UC President's Dissertation Year Fellowship, Alfred P. Sloan Scholar, Barry M. Goldwater Scholarship.
+Other: Rady School of Management Mini-MBA and Micro-MBA, UCSD Leadership and Teamwork Program, UCSD C/C++ certificate, Kaggle Notebooks Expert and Discussions Expert (2024).
