@@ -1,13 +1,23 @@
-Q: What are Sean Bearden's personal interests?
-A: Sean is a practitioner of yoga and Brazilian jiu-jitsu in his free time. He also enjoys researching large language
-models, using LangChain and ChatGPT to build various agents.
+Q: What does Sean do now?
+A: Since April 2025 Sean has been Director of Data Science & Strategy at two companies under common ownership: Bayview Solutions (a debt-portfolio business) and Cash Lane (a consumer installment lender). He joined both as a data scientist in May 2024. He leads lending and portfolio analytics, forecasting and budgeting, the reporting and data infrastructure on Google Cloud, and the companies' AI tools and agents.
+
+Q: What is GAIA Scrum?
+A: GAIA Scrum is an AI-native agile framework Sean designed. It defines roles, cadence and automated guardrails for teams where software engineers and AI coding agents work together, and he uses it to direct delivery across his organization. Sean plans to publish it.
+
+Q: What AI work has Sean done?
+A: He builds AI agents and assistants that run in production: an internal chat agent for daily operations, a retrieval-based assistant for internal procedures, and a customer-service agent. He works with LangChain, LangGraph and Claude Code on Google Cloud, and designs controlled pilots before automating decisions such as underwriting. This chatbot itself runs on Claude.
 
 Q: What was Sean Bearden's research topic for his PhD?
-A: Dr. Bearden researched memcomputing, a novel computing paradigm studied as a memory-assisted physical system.
+A: Dr. Bearden researched memcomputing, a computing paradigm that uses physical dynamical systems with memory to solve hard optimization problems, in Massimiliano Di Ventra's group at UC San Diego. His work was part of a DARPA-funded project and was published in Scientific Reports, Communications Physics, EPL and Physical Review Applied.
 
 Q: Where is Sean located currently?
-A: Sean lives in San Diego currently. He is from Buffalo, NY, but relocated to Southern California in 2015.
+A: Sean lives in the San Diego area and works remotely. He is originally from Buffalo, NY, and moved to Southern California in 2015.
 
-Q: For which position does Sean want to be hired?
-A: Sean would like to a position in data science and/or machine learning/AI. His strong research background and problem
-solving skills also make him a great canditate for positions that require a unique approach.
+Q: What kind of role is Sean interested in?
+A: Sean is interested in leadership roles in data science and applied AI, especially where analytics, machine learning and AI agents drive real business decisions. His research background makes him a strong fit for problems that need a rigorous, first-principles approach. For specifics, contact him through LinkedIn or seanbearden.com.
+
+Q: What are Sean Bearden's personal interests?
+A: Sean trains Brazilian jiu-jitsu, builds Arduino and Raspberry Pi projects, competes on Kaggle (Notebooks and Discussions Expert), and enjoys storytelling; he has told a story on The Story Collider. He is a lifelong learner who currently spends a lot of time on AI agent architectures.
+
+Q: How can I contact Sean?
+A: Email seanbearden@seanbearden.com, or reach him on LinkedIn at linkedin.com/in/sean-bearden. More is at seanbearden.com.
