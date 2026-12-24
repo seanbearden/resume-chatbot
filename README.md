@@ -1,9 +1,10 @@
 # Ask The Resume Chatbot
 
+> **Retired.** This app has been replaced by the Guide on [seanbearden.com](https://seanbearden.com), which answers questions about my work with sources. Its code is in [seanbearden/portfolio](https://github.com/seanbearden/portfolio/tree/main/guide). This repository stays up for reference.
+
 ## Overview
 Engage recruiters and hiring managers effortlessly with a chatbot that personifies your professional journey. The Professional Resume Chatbot is designed for interactive exploration of a job seeker's credentials, including resumes, CVs, publications, and projects. Hosted on Heroku and utilizing AWS Serverless Application Model (SAM) for secure logging, this chatbot offers a personalized experience through session histories.
 
-**Live Demo:** [bearden-resume-chatbot.com](https://www.bearden-resume-chatbot.com)
 
 ## Table of Contents
 - [Getting Started](#getting-started)
